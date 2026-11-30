@@ -13,10 +13,13 @@ import { ORDER_QUERY_KEYS } from "@/hooks/use-orders";
 import { NOTIFICATION_QUERY_KEY } from "@/hooks/use-notifications";
 import { refreshCurrentUser, USER_ROUTES } from "@/lib/auth/auth-store";
 import { extractApiError } from "@/lib/axios";
-import { orderService } from "@/services/order.service";
+import {
+  orderService,
+  type PaymentMethodOption,
+} from "@/services/order.service";
 import type { DeliveryArea, SavedAddress } from "@/types/ecommerce";
 import { formatPrice } from "@/lib/utils";
-import { Truck, ShieldCheck, ArrowLeft, MapPin } from "lucide-react";
+import { Truck, ShieldCheck, ArrowLeft, MapPin, CreditCard, Banknote } from "lucide-react";
 import Input from "@/components/ui/input";
 import Button from "@/components/ui/button";
 import { toast } from "react-toastify";
@@ -25,11 +28,12 @@ export default function CheckoutPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { ready: authReady, user } = useAuth();
-  const { cart, subtotal, clearCart, ready: cartReady } = useCart();
+  const { cart, clearCart, ready: cartReady } = useCart();
   const { data: addresses = [] } = useAddresses();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>("COD");
   const [formDraft, setFormDraft] = useState<
     Partial<{
       customerName: string;
@@ -89,6 +93,11 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (cart.length === 0 || !user) return;
 
+    if (!summary) {
+      toast.error("Checkout summary is still loading. Please wait a moment.");
+      return;
+    }
+
     const customerName = form.customerName.trim();
     const phone = form.phone.trim();
     const streetAddress = form.streetAddress.trim();
@@ -110,14 +119,18 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     try {
+      // Backend prefers addressId + paymentMethod; keep shipping/items for compatibility.
       const order = await orderService.placeOrder({
-        ...(matchesSelectedAddress && activeAddress ? { addressId: activeAddress.id } : {}),
+        ...(matchesSelectedAddress && activeAddress
+          ? { addressId: activeAddress.id }
+          : {}),
         customerName,
         phone,
         streetAddress,
         city,
         deliveryArea: form.deliveryArea,
         items: itemsPayload,
+        paymentMethod,
       });
 
       clearCart();
@@ -126,6 +139,13 @@ export default function CheckoutPage() {
         queryClient.invalidateQueries({ queryKey: ORDER_QUERY_KEYS.myOrders }),
         queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEY }),
       ]);
+
+      if (order.payment?.requiresPayment && order.payment.checkoutUrl) {
+        toast.info("Redirecting to Stripe Checkout…");
+        window.location.href = order.payment.checkoutUrl;
+        return;
+      }
+
       toast.success(`Order ${order.orderNumber} placed!`);
       router.push(
         `/checkout/success?orderId=${encodeURIComponent(order.orderNumber || order.id)}`
@@ -153,7 +173,7 @@ export default function CheckoutPage() {
           <div className="max-w-md mx-auto bg-white p-8 rounded-2xl border border-[#E5E7EB] shadow-xs space-y-4">
             <h2 className="text-xl font-bold text-[#1F2937]">Sign in to checkout</h2>
             <p className="text-sm text-zinc-500">
-              Please sign in to your customer account to place a Cash on Delivery order.
+              Please sign in to your customer account to place an order.
             </p>
             <Link
               href={USER_ROUTES.login}
@@ -189,10 +209,17 @@ export default function CheckoutPage() {
     );
   }
 
-  const fallbackDelivery = form.deliveryArea === "INSIDE_DHAKA" ? 70 : 120;
-  const displaySubtotal = summary?.subtotal ?? subtotal;
-  const displayDelivery = summary?.finalDeliveryCharge ?? fallbackDelivery;
-  const displayTotal = summary?.finalOrderAmount ?? displaySubtotal + displayDelivery;
+  // Always use backend checkout summary (data.* or data.pricing.*) — never cart fallback for charge UI.
+  const regularDelivery = Number(summary?.regularDeliveryCharge ?? 0);
+  const isFirstFree = Boolean(summary?.isFirstOrderFreeDelivery);
+  const deliveryDiscount = Number(summary?.deliveryDiscount ?? 0);
+  const finalDelivery = Number(summary?.finalDeliveryCharge ?? 0);
+  const displayProductTotal = Number(summary?.totalProductPrice ?? 0);
+  const displaySubtotal = Number(summary?.subtotal ?? 0);
+  const displayDiscount = Number(summary?.discountAmount ?? 0);
+  const displayTotal = Number(summary?.finalOrderAmount ?? 0);
+  const deliveryIsFree = Boolean(summary) && finalDelivery === 0;
+  const summaryReady = Boolean(summary) && !summaryLoading;
 
   return (
     <PageLayout>
@@ -206,7 +233,7 @@ export default function CheckoutPage() {
           <span className="font-semibold text-[#1F2937]">Checkout</span>
         </div>
 
-        <h1 className="text-3xl font-extrabold text-[#1F2937] mb-8">Confirm Order (COD)</h1>
+        <h1 className="text-3xl font-extrabold text-[#1F2937] mb-8">Checkout</h1>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
@@ -301,15 +328,68 @@ export default function CheckoutPage() {
                     }
                     className="w-full cursor-pointer rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#082F6B]"
                   >
-                    <option value="INSIDE_DHAKA">Inside Dhaka (৳70)</option>
-                    <option value="OUTSIDE_DHAKA">Outside Dhaka (৳120)</option>
+                    <option value="INSIDE_DHAKA">
+                      Inside Dhaka
+                      {summaryReady
+                        ? deliveryIsFree
+                          ? " (Free first order)"
+                          : ` (${formatPrice(regularDelivery || 70)})`
+                        : ""}
+                    </option>
+                    <option value="OUTSIDE_DHAKA">
+                      Outside Dhaka
+                      {summaryReady
+                        ? deliveryIsFree
+                          ? " (Free first order)"
+                          : ` (${formatPrice(regularDelivery || 120)})`
+                        : ""}
+                    </option>
                   </select>
                 </div>
               </div>
+            </div>
 
-              <p className="text-xs text-zinc-500 pt-1">
-                100% Cash on Delivery (COD). Pay when your order arrives at your doorstep.
-              </p>
+            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-xs space-y-3">
+              <div className="flex items-center gap-2 text-base font-bold text-[#1F2937] border-b border-[#E5E7EB] pb-3">
+                <CreditCard className="w-5 h-5 text-[#082F6B]" />
+                <span>Payment Method</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("COD")}
+                  className={`flex items-start gap-3 rounded-xl border p-4 text-left cursor-pointer transition ${
+                    paymentMethod === "COD"
+                      ? "border-[#082F6B] bg-[#F3F7FC]"
+                      : "border-[#E5E7EB] hover:border-zinc-300"
+                  }`}
+                >
+                  <Banknote className="mt-0.5 h-5 w-5 text-[#082F6B]" />
+                  <div>
+                    <p className="text-sm font-bold text-[#1F2937]">Cash on Delivery</p>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Pay when your order arrives.
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("STRIPE")}
+                  className={`flex items-start gap-3 rounded-xl border p-4 text-left cursor-pointer transition ${
+                    paymentMethod === "STRIPE"
+                      ? "border-[#082F6B] bg-[#F3F7FC]"
+                      : "border-[#E5E7EB] hover:border-zinc-300"
+                  }`}
+                >
+                  <CreditCard className="mt-0.5 h-5 w-5 text-[#082F6B]" />
+                  <div>
+                    <p className="text-sm font-bold text-[#1F2937]">Pay Online (Card)</p>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Secure Stripe Checkout — pay now.
+                    </p>
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -343,46 +423,63 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-2 text-xs border-t border-[#E5E7EB] pt-4 text-zinc-600">
-              {summary && summary.totalProductPrice != null && (
-                <div className="flex justify-between">
-                  <span>Total Product Price</span>
-                  <span>{formatPrice(summary.totalProductPrice)}</span>
-                </div>
-              )}
-              {summary && Number(summary.discountAmount) > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Product Discount</span>
-                  <span className="font-semibold">
-                    -{formatPrice(summary.discountAmount)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="font-semibold text-[#1F2937]">
-                  {formatPrice(displaySubtotal)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Delivery Charge</span>
-                <span>
+              {!summaryReady ? (
+                <p className="py-2 text-center text-zinc-500">
                   {summaryLoading
-                    ? "Calculating…"
-                    : displayDelivery === 0
-                      ? "Free"
-                      : formatPrice(displayDelivery)}
-                </span>
-              </div>
-              {summary?.isFirstOrderFreeDelivery && summary.deliveryDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>First Order Free Delivery</span>
-                  <span>-{formatPrice(summary.deliveryDiscount)}</span>
-                </div>
+                    ? "Calculating prices from backend…"
+                    : "Waiting for checkout summary…"}
+                </p>
+              ) : (
+                <>
+                  <div className="flex justify-between">
+                    <span>Total Product Price</span>
+                    <span>{formatPrice(displayProductTotal)}</span>
+                  </div>
+                  {displayDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Product Discount</span>
+                      <span className="font-semibold">
+                        -{formatPrice(displayDiscount)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-[#1F2937]">
+                      {formatPrice(displaySubtotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Delivery Charge</span>
+                    <span>
+                      {deliveryIsFree ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          {regularDelivery > 0 && (
+                            <span className="text-zinc-400 line-through">
+                              {formatPrice(regularDelivery)}
+                            </span>
+                          )}
+                          <span className="font-semibold text-emerald-700">Free</span>
+                        </span>
+                      ) : (
+                        formatPrice(finalDelivery)
+                      )}
+                    </span>
+                  </div>
+                  {deliveryIsFree && (isFirstFree || deliveryDiscount > 0) && (
+                    <p className="text-[11px] font-semibold text-emerald-700">
+                      First order free delivery applied
+                      {deliveryDiscount > 0
+                        ? ` (−${formatPrice(deliveryDiscount)})`
+                        : ""}
+                    </p>
+                  )}
+                  <div className="flex justify-between text-base font-extrabold text-[#1F2937] pt-2 border-t border-[#E5E7EB]">
+                    <span>Total</span>
+                    <span className="text-[#082F6B]">{formatPrice(displayTotal)}</span>
+                  </div>
+                </>
               )}
-              <div className="flex justify-between text-base font-extrabold text-[#1F2937] pt-2 border-t border-[#E5E7EB]">
-                <span>Total Due (COD)</span>
-                <span className="text-[#082F6B]">{formatPrice(displayTotal)}</span>
-              </div>
             </div>
 
             <Button
@@ -390,14 +487,23 @@ export default function CheckoutPage() {
               variant="secondary"
               size="lg"
               isLoading={isSubmitting}
+              disabled={!summaryReady}
               className="w-full mt-4 font-bold"
             >
-              Confirm COD Order ({formatPrice(displayTotal)})
+              {!summaryReady
+                ? "Waiting for price…"
+                : paymentMethod === "STRIPE"
+                  ? `Pay ${formatPrice(displayTotal)} with Card`
+                  : `Confirm COD Order (${formatPrice(displayTotal)})`}
             </Button>
 
             <div className="flex items-center gap-2 text-xs text-zinc-400 justify-center pt-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>100% Cash On Delivery</span>
+              <span>
+                {paymentMethod === "STRIPE"
+                  ? "Secured by Stripe Checkout"
+                  : "100% Cash On Delivery"}
+              </span>
             </div>
           </div>
         </form>

@@ -66,8 +66,11 @@ export default function OrderDetailClient() {
     const ms = Date.now() - deliveredAt.getTime();
     return ms <= 3 * 24 * 60 * 60 * 1000;
   }, [order]);
+  const canPayStripe =
+    order?.paymentMethod === "STRIPE" && order?.paymentStatus === "UNPAID";
 
   const [reviewingProductId, setReviewingProductId] = useState<string | null>(null);
+  const [payingStripe, setPayingStripe] = useState(false);
   const [reviewedProductIds, setReviewedProductIds] = useState<Record<string, boolean>>({});
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -188,6 +191,33 @@ export default function OrderDetailClient() {
                 </Link>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {canPayStripe && (
+                  <button
+                    type="button"
+                    disabled={payingStripe}
+                    onClick={async () => {
+                      if (!order) return;
+                      setPayingStripe(true);
+                      try {
+                        const payment = await orderService.payOrderWithStripe(order.id);
+                        if (payment.checkoutUrl) {
+                          window.location.href = payment.checkoutUrl;
+                          return;
+                        }
+                        toast.error("Could not start Stripe payment.");
+                      } catch (error) {
+                        toast.error(
+                          extractApiError(error, "Could not start Stripe payment.")
+                        );
+                      } finally {
+                        setPayingStripe(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#082F6B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#062452] cursor-pointer disabled:opacity-60"
+                  >
+                    {payingStripe ? "Opening Stripe…" : "Pay with Card"}
+                  </button>
+                )}
                 {canCancel && (
                   <button
                     type="button"

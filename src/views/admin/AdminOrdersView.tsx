@@ -150,19 +150,51 @@ export default function AdminOrdersView() {
                           {formatPrice(order.finalOrderAmount)}
                         </td>
                         <td className="px-4 py-3">
-                          <select
-                            value={order.status}
-                            onChange={(e) =>
-                              handleStatusChange(order.id, e.target.value as OrderStatus)
-                            }
-                            className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none ${statusClass(order.status)}`}
-                          >
-                            {STATUS_OPTIONS.map((status) => (
-                              <option key={status} value={status}>
-                                {status}
-                              </option>
-                            ))}
-                          </select>
+                          {(() => {
+                            const unpaidStripe =
+                              order.paymentMethod === "STRIPE" &&
+                              order.paymentStatus === "UNPAID";
+                            const options = unpaidStripe
+                              ? (["CANCELLED"] as OrderStatus[])
+                              : STATUS_OPTIONS;
+                            return (
+                              <div className="space-y-1">
+                                <select
+                                  value={
+                                    unpaidStripe && order.status !== "CANCELLED"
+                                      ? order.status
+                                      : order.status
+                                  }
+                                  disabled={unpaidStripe && order.status === "CANCELLED"}
+                                  onChange={(e) => {
+                                    const next = e.target.value as OrderStatus;
+                                    if (unpaidStripe && next !== "CANCELLED") {
+                                      toast.error(
+                                        "Unpaid Stripe order can only be cancelled until payment is PAID."
+                                      );
+                                      return;
+                                    }
+                                    void handleStatusChange(order.id, next);
+                                  }}
+                                  className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none ${statusClass(order.status)}`}
+                                >
+                                  {!options.includes(order.status) && (
+                                    <option value={order.status}>{order.status}</option>
+                                  )}
+                                  {options.map((status) => (
+                                    <option key={status} value={status}>
+                                      {status}
+                                    </option>
+                                  ))}
+                                </select>
+                                {unpaidStripe && (
+                                  <p className="text-[10px] font-semibold text-amber-700">
+                                    Awaiting Stripe payment
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Link

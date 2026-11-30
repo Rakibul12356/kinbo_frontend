@@ -13,6 +13,8 @@ export interface CheckoutSummaryPayload {
   items: Array<{ productId: string; quantity: number }>;
 }
 
+export type PaymentMethodOption = "COD" | "STRIPE";
+
 export interface PlaceOrderPayload {
   addressId?: string;
   customerName: string;
@@ -21,6 +23,14 @@ export interface PlaceOrderPayload {
   city: string;
   deliveryArea: DeliveryArea;
   items: Array<{ productId: string; quantity: number }>;
+  paymentMethod?: PaymentMethodOption;
+}
+
+export interface OrderPaymentInfo {
+  method: PaymentMethodOption | string;
+  requiresPayment: boolean;
+  checkoutUrl: string | null;
+  sessionId: string | null;
 }
 
 export interface PlacedOrderResult {
@@ -37,6 +47,77 @@ export interface PlacedOrderResult {
   isFirstOrderFreeDelivery: boolean;
   finalOrderAmount: number;
   createdAt: string;
+  payment?: OrderPaymentInfo;
+}
+
+function num(value: unknown, fallback = 0): number {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeCheckoutSummary(raw: unknown): CheckoutSummary {
+  const root =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  // Backend may expose amounts on data.* and/or data.pricing.*
+  const pricing =
+    root.pricing && typeof root.pricing === "object" && !Array.isArray(root.pricing)
+      ? (root.pricing as Record<string, unknown>)
+      : {};
+  const nested =
+    root.summary && typeof root.summary === "object" && !Array.isArray(root.summary)
+      ? (root.summary as Record<string, unknown>)
+      : root.checkoutSummary &&
+          typeof root.checkoutSummary === "object" &&
+          !Array.isArray(root.checkoutSummary)
+        ? (root.checkoutSummary as Record<string, unknown>)
+        : {};
+
+  const pick = (...keys: string[]) => {
+    for (const key of keys) {
+      if (root[key] !== undefined && root[key] !== null && root[key] !== "") {
+        return root[key];
+      }
+      if (pricing[key] !== undefined && pricing[key] !== null && pricing[key] !== "") {
+        return pricing[key];
+      }
+      if (nested[key] !== undefined && nested[key] !== null && nested[key] !== "") {
+        return nested[key];
+      }
+    }
+    return undefined;
+  };
+
+  return {
+    totalProductPrice: num(
+      pick("totalProductPrice", "total_product_price", "productsTotal")
+    ),
+    discountAmount: num(pick("discountAmount", "discount_amount", "discount")),
+    subtotal: num(pick("subtotal", "cartSubtotal", "itemsTotal")),
+    regularDeliveryCharge: num(
+      pick("regularDeliveryCharge", "regular_delivery_charge", "deliveryCharge")
+    ),
+    deliveryDiscount: num(pick("deliveryDiscount", "delivery_discount")),
+    finalDeliveryCharge: num(
+      pick("finalDeliveryCharge", "final_delivery_charge", "shippingFee")
+    ),
+    isFirstOrderFreeDelivery: Boolean(
+      pick("isFirstOrderFreeDelivery", "is_first_order_free_delivery")
+    ),
+    finalOrderAmount: num(
+      pick("finalOrderAmount", "final_order_amount", "total", "grandTotal")
+    ),
+  };
+}
+
+function normalizePaymentInfo(raw: unknown): OrderPaymentInfo | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const p = raw as Record<string, unknown>;
+  return {
+    method: String(p.method ?? "COD"),
+    requiresPayment: Boolean(p.requiresPayment ?? p.requires_payment),
+    checkoutUrl: (p.checkoutUrl ?? p.checkout_url ?? null) as string | null,
+    sessionId: (p.sessionId ?? p.session_id ?? null) as string | null,
+  };
 }
 
 function normalizeOrderDetail(raw: unknown): OrderDetail {
@@ -239,19 +320,52 @@ export const orderService = {
   async calculateSummary(
     payload: CheckoutSummaryPayload
   ): Promise<CheckoutSummary> {
-    const response = await apiClient.post<ApiResponse<CheckoutSummary>>(
+    const response = await apiClient.post<ApiResponse<unknown>>(
       "/checkout/calculate-summary",
       payload
     );
-    return response.data.data;
+    return normalizeCheckoutSummary(response.data.data);
   },
 
   async placeOrder(payload: PlaceOrderPayload): Promise<PlacedOrderResult> {
-    const response = await apiClient.post<ApiResponse<PlacedOrderResult>>(
-      "/orders",
-      payload
+    const response = await apiClient.post<
+      ApiResponse<PlacedOrderResult> & { payment?: OrderPaymentInfo }
+    >("/orders", {
+      ...payload,
+      paymentMethod: payload.paymentMethod ?? "COD",
+    });
+    const data = response.data.data;
+    const payment =
+      normalizePaymentInfo(response.data.payment) ??
+      normalizePaymentInfo((data as { payment?: unknown })?.payment);
+    return { ...data, payment };
+  },
+
+  async payOrderWithStripe(orderId: string): Promise<OrderPaymentInfo> {
+    const response = await apiClient.post<
+      ApiResponse<unknown> & { payment?: OrderPaymentInfo }
+    >(`/orders/${encodeURIComponent(orderId)}/pay/stripe`);
+    const payment =
+      normalizePaymentInfo(response.data.payment) ??
+      normalizePaymentInfo(response.data.data);
+    if (!payment) {
+      throw new Error("Stripe payment session was not created.");
+    }
+    return payment;
+  },
+
+  async confirmStripePayment(
+    orderId: string,
+    sessionId: string
+  ): Promise<{ message: string; order?: unknown }> {
+    const response = await apiClient.post<ApiResponse<unknown>>(
+      `/orders/${encodeURIComponent(orderId)}/stripe/confirm`,
+      { sessionId }
     );
-    return response.data.data;
+    return {
+      message: response.data.message || "Payment confirmed successfully",
+      order: response.data.data,
+    };
   },
 
   async getMyOrders(): Promise<OrderSummary[]> {

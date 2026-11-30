@@ -58,8 +58,17 @@ function OrderDetailContent() {
   const [note, setNote] = useState("");
   const [updating, setUpdating] = useState(false);
 
+  const unpaidStripe =
+    order?.paymentMethod === "STRIPE" && order?.paymentStatus === "UNPAID";
+
   const handleStatusChange = async (nextStatus: OrderStatus) => {
     if (!order) return;
+    if (unpaidStripe && nextStatus !== "CANCELLED") {
+      toast.error(
+        "Unpaid Stripe order can only be cancelled until payment is PAID."
+      );
+      return;
+    }
     setUpdating(true);
     try {
       const msg = await orderService.advanceOrderStatus(order.id, {
@@ -126,18 +135,30 @@ function OrderDetailContent() {
             placeholder="Status note (optional)"
             className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#082F6B]"
           />
-          <select
-            value={order.status}
-            disabled={updating}
-            onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
-            className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold outline-none ${statusClass(order.status)}`}
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-1">
+            <select
+              value={order.status}
+              disabled={updating}
+              onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
+              className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold outline-none ${statusClass(order.status)}`}
+            >
+              {unpaidStripe && order.status !== "CANCELLED" && (
+                <option value={order.status}>{order.status} (awaiting pay)</option>
+              )}
+              {(unpaidStripe ? (["CANCELLED"] as OrderStatus[]) : STATUS_OPTIONS).map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                )
+              )}
+            </select>
+            {unpaidStripe && (
+              <span className="text-[10px] font-semibold text-amber-700">
+                Stripe UNPAID — only cancel allowed
+              </span>
+            )}
+          </div>
         </div>
       }
     >
