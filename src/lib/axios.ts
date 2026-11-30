@@ -11,6 +11,11 @@ export const STATIC_BASE_URL = (
   "https://kinbo-backend.onrender.com"
 ).replace(/\/+$/, "");
 
+/**
+ * Resolve media URLs for display.
+ * - Cloudinary / any https:// or http:// → return as-is (no rewrite)
+ * - Old relative /uploads/... → prepend backend origin
+ */
 export function resolveAssetUrl(path?: unknown): string {
   if (!path) return "";
   let str: string | undefined;
@@ -30,12 +35,15 @@ export function resolveAssetUrl(path?: unknown): string {
   ) {
     return str;
   }
-  // Relative paths (/uploads/...) → absolute static host (img tags work cross-origin).
+  // Legacy relative paths (/uploads/...) → absolute static host.
   if (str.startsWith("/")) {
     return `${STATIC_BASE_URL}${str}`;
   }
   return str;
 }
+
+/** Docs alias — same as resolveAssetUrl. */
+export const resolveMediaUrl = resolveAssetUrl;
 
 export function extractApiError(
   error: unknown,
