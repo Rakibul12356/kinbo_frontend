@@ -102,7 +102,7 @@ frontend/
 ├── next.config.ts
 ├── package.json
 ├── tsconfig.json
-└── FRONTEND_STRUCTURE.md
+└── docs/FRONTEND_STRUCTURE.md
 ```
 
 ---

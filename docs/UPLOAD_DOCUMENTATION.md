@@ -407,4 +407,4 @@ Until then, upload still works for demos / short-lived files; link mode is safer
 - `src/services/auth.service.js` — Avatar save / replace / URL
 - `src/services/product.service.js` — Product image upload / `imageUrls`
 - `src/server.js` — `/uploads` static serving
-- `FRONTEND_API_DOCUMENTATION.md` — Full API reference
+- `docs/FRONTEND_API_DOCUMENTATION.md` — Full API reference
