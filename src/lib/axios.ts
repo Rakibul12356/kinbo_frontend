@@ -8,7 +8,7 @@ export const API_BASE_URL = (
 export const STATIC_BASE_URL = (
   process.env.NEXT_PUBLIC_STATIC_URL ||
   process.env.BACKEND_URL ||
-  "https://kinbo-backend.onrender.com"
+  "https://kinbo-backend-zeta.vercel.app"
 ).replace(/\/+$/, "");
 
 /**

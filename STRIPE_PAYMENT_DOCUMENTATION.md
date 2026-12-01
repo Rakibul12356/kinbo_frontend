@@ -2,7 +2,7 @@
 
 > Learn-by-flow documentation. COD stays as before. Stripe uses Checkout Session.
 
-**Base URL:** `https://kinbo-backend.onrender.com/api/v1`
+**Base URL:** `https://kinbo-backend-zeta.vercel.app/api/v1`
 
 ---
 
@@ -168,7 +168,7 @@ Then put the printed `whsec_...` into `.env` as `STRIPE_WEBHOOK_SECRET`.
 Production webhook URL:
 
 ```text
-https://kinbo-backend.onrender.com/api/v1/payments/stripe/webhook
+https://kinbo-backend-zeta.vercel.app/api/v1/payments/stripe/webhook
 ```
 
 ---

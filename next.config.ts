@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const BACKEND_URL = (
-  process.env.BACKEND_URL || "https://kinbo-backend.onrender.com"
+  process.env.BACKEND_URL || "https://kinbo-backend-zeta.vercel.app"
 ).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {

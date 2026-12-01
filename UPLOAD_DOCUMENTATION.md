@@ -1,7 +1,7 @@
 # Kinbo Backend — Upload & Image Documentation
 
-> **Base URL:** `https://kinbo-backend.onrender.com`  
-> **API Base:** `https://kinbo-backend.onrender.com/api/v1`
+> **Base URL:** `https://kinbo-backend-zeta.vercel.app`  
+> **API Base:** `https://kinbo-backend-zeta.vercel.app/api/v1`
 
 This backend supports a **hybrid image system**:
 
@@ -32,7 +32,7 @@ https://images.unsplash.com/photo-xxxx
 ### Frontend helper (recommended)
 
 ```js
-const API_ORIGIN = 'https://kinbo-backend.onrender.com';
+const API_ORIGIN = 'https://kinbo-backend-zeta.vercel.app';
 
 export function resolveMediaUrl(url) {
   if (!url) return null;
@@ -42,7 +42,7 @@ export function resolveMediaUrl(url) {
 
 // Example:
 // resolveMediaUrl('/uploads/products/a.jpg')
- // → https://kinbo-backend.onrender.com/uploads/products/a.jpg
+ // → https://kinbo-backend-zeta.vercel.app/uploads/products/a.jpg
 ```
 
 ```jsx
@@ -339,9 +339,9 @@ You can also send a resume URL text field instead of a file (when no file is upl
 Uploaded files are publicly served from:
 
 ```text
-GET https://kinbo-backend.onrender.com/uploads/avatars/<filename>
-GET https://kinbo-backend.onrender.com/uploads/products/<filename>
-GET https://kinbo-backend.onrender.com/uploads/resumes/<filename>
+GET https://kinbo-backend-zeta.vercel.app/uploads/avatars/<filename>
+GET https://kinbo-backend-zeta.vercel.app/uploads/products/<filename>
+GET https://kinbo-backend-zeta.vercel.app/uploads/resumes/<filename>
 ```
 
 Configured in `src/server.js` via:
