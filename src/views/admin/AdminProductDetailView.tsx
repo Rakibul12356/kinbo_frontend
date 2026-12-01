@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import RouteGuard from "@/components/auth/RouteGuard";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { useProduct } from "@/hooks/use-products";
@@ -90,7 +91,19 @@ function DetailContent() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete “${product.name}”?`)) return;
+    const result = await Swal.fire({
+      title: "Delete product?",
+      text: `Delete “${product.name}”? This cannot be undone.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#FF6B00",
+      cancelButtonColor: "#082F6B",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!result.isConfirmed) return;
     try {
       await productService.deleteProduct(product.id);
       await refresh();

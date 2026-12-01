@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, MoreHorizontal, PackageCheck, PackageX, Pencil, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import { ADMIN_ROUTES } from "@/lib/auth/auth-store";
 import { extractApiError } from "@/lib/axios";
 import { productService } from "@/services/product.service";
@@ -50,12 +51,24 @@ export default function ProductRowActions({ product }: { product: Product }) {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete “${product.name}”?`)) return;
+    setOpen(false);
+    const result = await Swal.fire({
+      title: "Delete product?",
+      text: `Delete “${product.name}”? This cannot be undone.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#FF6B00",
+      cancelButtonColor: "#082F6B",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!result.isConfirmed) return;
     try {
       await productService.deleteProduct(product.id);
       await refresh();
       toast.success("Product deleted.");
-      setOpen(false);
     } catch (error) {
       toast.error(extractApiError(error, "Could not delete product."));
     }
