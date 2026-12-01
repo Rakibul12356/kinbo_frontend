@@ -1,189 +1,165 @@
-# ⚡ Frontend Architecture & Directory Structure (Kinbo)
+# Frontend Architecture & Directory Structure (Kinbo)
 
-এই ডকুমেন্টটিতে Kinbo ই-কমার্স অ্যাপ্লিকেশনের পূর্ণাঙ্গ ফ্রন্টএন্ড স্ট্রাকচার, রাউটিং লেয়ার, মডুলার কম্পোনেন্টস এবং স্টেট আর্কিটেকচারের বিবরণ দেওয়া হলো।
+This document describes the Kinbo ecommerce frontend structure: routing layer, modular components, and state architecture.
 
 ---
 
-## 🌳 Full Frontend Tree View
+## Full frontend tree
 
 ```text
-frontend/
-├── public/                               # স্ট্যাটিক ফাইলস
+/
+├── public/                               # Static assets
 │   ├── images/
-│   │   ├── logo.png                      # Kinbo লোগো
-│   │   └── placeholder.png               # ইমেজ ফলব্যাক
-│   └── icons/                            # কাস্টম SVG বা আইকন ফাইলস
+│   │   ├── logo.png                      # Kinbo logo
+│   │   └── placeholder / fallback images
+│   └── icons/                            # Custom SVG / icon files
 │
 ├── src/
-│   ├── app/                              # Next.js App Router (Routing Layer)
-│   │   ├── layout.tsx                    # রুট লেআউট (HTML, ফন্ট, গ্লোবাল প্রোভাইডার)
-│   │   ├── globals.css                   # Tailwind v4 গ্লোবাল সিএসএস ও ব্র্যান্ড কালারস
-│   │   ├── not-found.tsx                 # গ্লোবাল 404 পেজ
-│   │   ├── error.tsx                     # গ্লোবাল এরর হ্যান্ডলার
+│   ├── app/                              # Next.js App Router (routing layer)
+│   │   ├── layout.tsx                    # Root layout (HTML, fonts, providers)
+│   │   ├── globals.css                   # Tailwind v4 + brand tokens
+│   │   ├── not-found.tsx                 # Global 404
+│   │   ├── error.tsx                     # Global error UI
 │   │   │
-│   │   ├── page.tsx                      # হোমপেজ (/)
+│   │   ├── page.tsx                      # Home (/)
 │   │   │
-│   │   ├── products/                     # অল প্রোডাক্ট ক্যাটালগ ও ফিল্টার পেজ (/products)
+│   │   ├── products/                     # Catalog (/products)
 │   │   │   ├── page.tsx
-│   │   │   ├── loading.tsx               # ক্যাটালগ স্কেলিটন লোডার
-│   │   │   │
-│   │   │   └── [id]/                     # সিঙ্গেল প্রোডাক্ট ডিটেইলস পেজ (/products/123)
+│   │   │   ├── loading.tsx
+│   │   │   └── [id]/                     # Product detail (/products/:id)
 │   │   │       ├── page.tsx
-│   │   │       ├── loading.tsx           # প্রোডাক্ট পেজ লোডার
-│   │   │       └── not-found.tsx         # প্রোডাক্ট না পাওয়া গেলে কাস্টম 404
+│   │   │       ├── loading.tsx
+│   │   │       └── not-found.tsx
 │   │   │
-│   │   ├── cart/                         # ফুল শপিং কার্ট পেজ (/cart)
-│   │   │   └── page.tsx
-│   │   │
-│   │   ├── checkout/                     # চেকআউট ও পেমেন্ট পেজ (/checkout)
-│   │   │   ├── page.tsx
-│   │   │   └── success/                  # অর্ডার সফল হওয়ার পেজ (/checkout/success)
-│   │   │       └── page.tsx
-│   │   │
-│   │   └── contact/                      # যোগাযোগ / হেল্প সেন্টার পেজ (/contact)
-│   │       └── page.tsx
+│   │   ├── cart/                         # Cart page (/cart)
+│   │   ├── checkout/                     # Checkout + success
+│   │   ├── payment/                      # Stripe success / cancel
+│   │   ├── orders/                       # Customer orders
+│   │   ├── account/                      # Profile & addresses
+│   │   ├── admin/                        # Admin routes
+│   │   ├── careers/, contact/, about/, … # Content pages
+│   │   └── …
 │   │
-│   ├── components/                       # রিইউজেবল UI লেয়ার
-│   │   ├── ui/                           # বেস/অ্যাটমিক UI (Shadcn স্টাইল, নো বিজনেস লজিক)
-│   │   │   ├── button.tsx
-│   │   │   ├── input.tsx
-│   │   │   ├── badge.tsx
-│   │   │   ├── skeleton.tsx
-│   │   │   └── modal.tsx
-│   │   │
-│   │   ├── layout/                       # ওয়েবসাইট ফ্রেমওয়ার্ক কম্পোনেন্টস
-│   │   │   ├── Navbar.tsx                # ন্যাভবার, সার্চবার ও কার্ট ট্রিগার
-│   │   │   └── Footer.tsx                # ফুটার লিংক ও কপিরাইট
-│   │   │
-│   │   ├── common/                       # অ্যাপ-ওয়াইড গ্লোবাল উইজেটস
-│   │   │   └── SupportChatWidget.tsx     # ফ্লোটিং চ্যাট ও স্ক্রোল-টু-টপ
-│   │   │
-│   │   └── modules/                      # ফিচার-ভিত্তিক বিজনেস কম্পোনেন্টস
-│   │       ├── home/
-│   │       │   ├── HeroBanner.tsx
-│   │       │   └── FeaturedSection.tsx
-│   │       ├── product/
-│   │       │   ├── ProductCard.tsx
-│   │       │   ├── ProductGrid.tsx
-│   │       │   └── ProductFilters.tsx
-│   │       └── cart/
-│   │           ├── CartDrawer.tsx        # সাইড স্লাইডার কার্ট
-│   │           └── CartItemRow.tsx
+│   ├── components/                       # Reusable UI layer
+│   │   ├── ui/                           # Atoms (button, input, MediaUpload, …)
+│   │   ├── layout/                       # Navbar, Footer, PageLayout
+│   │   ├── common/                       # Global widgets / loaders
+│   │   ├── dashboard/                    # Admin shell / charts / stats
+│   │   ├── filters/                      # Listing filters
+│   │   ├── sections/                     # Page section blocks
+│   │   ├── modules/                      # Feature modules (home, product, cart)
+│   │   ├── auth/                         # Auth forms / guards
+│   │   └── admin/                        # Small admin-only pieces
 │   │
-│   ├── context/                          # ক্লায়েন্ট গ্লোবাল স্টেট
-│   │   └── cart-context.tsx              # শপিং কার্ট স্টেট ও LocalStorage সিঙ্ক
-│   │
-│   ├── data/                             # স্ট্যাটিক ও মক প্রোডাক্ট ডাটাবেস
-│   │   ├── products.json                 # সমস্ত ক্যাটাগরির বিস্তারিত প্রোডাক্ট JSON ডাটা
-│   │   └── products.ts                   # টাইপড এক্সপোর্ট ও ফিল্টারিং হেল্পার ফাংশন
-│   │
-│   ├── hooks/                            # কাস্টম হুকস
-│   │   ├── use-products.ts               # TanStack Query (প্রোডাক্টস ফেচিং ও ক্যাশিং)
-│   │   ├── use-cart.ts                   # Cart Context ব্যবহারের শর্টকাট হুক
-│   │   └── use-debounce.ts               # লাইভ সার্চ অপটিমাইজেশন হুক
-│   │
-│   ├── lib/                              # লাইব্রেরি ইনস্ট্যান্স ও হেল্পার
-│   │   ├── axios.ts                      # কাস্টম হেডার সহ Axios ক্লায়েন্ট
-│   │   └── utils.ts                      # cn() ক্লাসনেম মার্জার ও কারেন্সি ফরম্যাটার
-│   │
-│   ├── providers/                        # সমস্ত প্রোভাইডারের সমন্বয়
-│   │   ├── app-provider.tsx              # Cart + Query প্রোভাইডার একসাথে র্যাপ করা
-│   │   └── query-provider.tsx            # TanStack React Query Client
-│   │
-│   ├── services/                         # ব্যাকএন্ড API সার্ভিস লেয়ার
-│   │   └── product.service.ts            # API এন্ডপয়েন্ট কল ও ফলব্যাক ডেমো ডাটা
-│   │
-│   └── types/                            # TypeScript ইন্টারফেস ও টাইপস
-│       └── ecommerce.ts                  # Product, CartItem, Category টাইপ ডেফিনিশন
+│   ├── context/                          # Client global state (cart, language, …)
+│   ├── hooks/                            # Custom hooks (products, cart, orders, …)
+│   ├── lib/                              # Axios, auth store, categories, utils
+│   ├── providers/                        # AppProvider, QueryProvider
+│   ├── services/                         # Backend API service layer
+│   ├── types/                            # TypeScript domain types
+│   └── views/                            # Screen-level views (admin, auth, category)
 │
-├── .env.example                          # এনভায়রনমেন্ট ভেরিয়েবল স্যাম্পল
-├── .env.local                            # লোকাল এনভায়রনমেন্ট ভেরিয়েবল
-├── .gitignore
+├── docs/                                 # Project documentation
+│   ├── ARCHITECTURE.md
+│   ├── FRONTEND_STRUCTURE.md
+│   ├── FRONTEND_API_DOCUMENTATION.md
+│   ├── STRIPE_PAYMENT_DOCUMENTATION.md
+│   └── UPLOAD_DOCUMENTATION.md
+│
+├── .env.example
+├── .env.local
 ├── next.config.ts
 ├── package.json
-├── tsconfig.json
-└── docs/FRONTEND_STRUCTURE.md
+└── README.md
 ```
 
 ---
 
-## 📌 প্রতিটি লেয়ার ও মডিউলের বিস্তারিত ব্যাখ্যা
+## Layer & module details
 
 ### 1. `src/app/` (Next.js 16 App Router)
-- **`layout.tsx`**: পুরো সাইটের মেইন রুট লেআউট। এখানে ফন্ট, এসইও মেটাডাটা, `AppProvider` (Query + Cart), এবং গ্লোবাল `SupportChatWidget` লোড করা থাকে।
-- **`globals.css`**: Tailwind v4 এবং ব্র্যান্ড কালার প্যালেট (`--primary`, `--secondary`, `--hover-orange`, `--light-blue`, `--main-text`, `--border`) কনফিগারেশন।
-- **`not-found.tsx` & `error.tsx`**: গ্লোবাল ৪MD পেজ এবং আনহ্যান্ডেলড এরর স্ক্রিন।
-- **`page.tsx`**: মূল হোমপেজ (`/`)।
-- **`products/`**:
-  - `page.tsx`: সমস্ত প্রোডাক্টের সার্চ, ফিল্টারিং ও ক্যাটালগ পেজ (`/products`)।
-  - `loading.tsx`: ক্যাটালগের জন্য স্কেলিটন লোডার।
-  - `[id]/page.tsx`: ডায়নামিক সিঙ্গেল প্রোডাক্ট ডিটেইলস পেজ (`/products/:id`)।
-  - `[id]/loading.tsx`: প্রোডাক্ট ডিটেইলস স্কেলিটন।
-  - `[id]/not-found.tsx`: প্রোডাক্ট ডাটাবেসে না পাওয়া গেলে ইউজার-ফ্রেন্ডলি 404 পেজ।
-- **`cart/page.tsx`**: ডেডিকেটেড ফুল-স্ক্রিন কার্ট পেজ (`/cart`)।
-- **`checkout/page.tsx`**: শিপিং অ্যাড্রেস, পেমেন্ট মেথড ও অর্ডার সামারি পেজ (`/checkout`)।
-- **`checkout/success/page.tsx`**: অর্ডার প্লেস করার পর কনফার্মেশন ও ট্র্যাকিং স্ক্রিন (`/checkout/success`)।
-- **`contact/page.tsx`**: সাপোর্ট, কন্টাক্ট ফর্ম ও হেল্প সেন্টার পেজ (`/contact`)।
+
+- **`layout.tsx`**: Root layout — fonts, SEO metadata, `AppProvider` (Query + Cart), global widgets.
+- **`globals.css`**: Tailwind v4 and brand palette (`primary`, `secondary`, backgrounds, borders).
+- **`not-found.tsx` & `error.tsx`**: Global 404 and unhandled error screens.
+- **`page.tsx`**: Home (`/`).
+- **`products/`**: catalog search/filter (`/products`), detail (`/products/:id`), loading and not-found states.
+- **`cart/`**: full-page cart (`/cart`).
+- **`checkout/`**: shipping, payment method, order summary (`/checkout`) + COD success.
+- **`payment/`**: Stripe success confirm + cancel/retry.
+- **`admin/`**: dashboard, products, orders, returns, customers, reports, etc.
+- **Content routes**: contact, careers, about, FAQ, policies, etc.
 
 ---
 
-### 2. `src/components/` (মডুলার কম্পোনেন্ট আর্কিটেকচার)
+### 2. `src/components/` (modular UI)
 
-#### ক. `components/ui/` (Atomic / Reusable UI)
-কোনো বিজনেস বা শপ লজিক ছাড়াই স্বাধীনভাবে রিইউজ করা যায়:
-- **`button.tsx`**: ভ্যারিয়েন্ট (Primary, Secondary, Outline, Ghost) সহ স্ট্যান্ডার্ড বাটন।
-- **`input.tsx`**: টেক্সট ইনপুট, সার্চ ইনপুট ও এরর মেসেজ রেন্ডারিং।
-- **`badge.tsx`**: ডিসকাউন্ট বা স্টক স্ট্যাটাস নির্দেশক ট্যাগ।
-- **`skeleton.tsx`**: ডাটা লোডিং এর সময় অ্যানিমেটেড প্লেসহোল্ডার।
-- **`modal.tsx`**: পপআপ ও ডায়ালগ ফ্রেমওয়ার্ক।
+#### a. `components/ui/` (atomic / reusable)
 
-#### খ. `components/layout/` (ওয়েবসাইট ফ্রেমওয়ার্ক)
-- **`Navbar.tsx`**: স্টিকি হেডার, Kinbo লোগো, ক্যাটাগরি মেনু, সার্চ ফিল্ড এবং কার্ট বাটন।
-- **`Footer.tsx`**: ফুটনোট, কপিরাইট, সোশ্যাল মিডিয়া ও কুইক লিংকস।
+No business/shop logic — pure UI:
 
-#### গ. `components/common/` (গ্লোবাল উইজেটস)
-- **`SupportChatWidget.tsx`**: ফ্লোটিং লাইভ সাপোর্ট (LiveChat, Messenger, WhatsApp) এবং পেজ স্ক্রোল-টু-টপ বাটন।
+- **`button.tsx`**: variants (primary, secondary, outline, ghost, danger)
+- **`input.tsx`**: text/search inputs + error rendering
+- **`MediaUpload.tsx`**: single/multi image + resume upload helpers
+- Skeletons, badges, drawers as needed
 
-#### ঘ. `components/modules/` (ফিচার-ভিত্তিক কম্পোনেন্ট)
-- **`home/`**:
-  - `HeroBanner.tsx`: হিরো হেডলাইন, ভ্যালু প্রপোজিশন ও কল-টু-অ্যাকশন।
-  - `FeaturedSection.tsx`: ট্রেন্ডিং ও বেস্ট সেলিং সেকশন।
-- **`product/`**:
-  - `ProductCard.tsx`: সিঙ্গেল প্রোডাক্ট প্রিভিউ কার্ড।
-  - `ProductGrid.tsx`: রেসপনসিভ গ্রিড লেআউট।
-  - `ProductFilters.tsx`: প্রাইস রেঞ্জ, ক্যাটাগরি ও সর্টিং ফিল্টার।
-- **`cart/`**:
-  - `CartDrawer.tsx`: রাইট সাইড স্লাইড-ওভার কার্ট।
-  - `CartItemRow.tsx`: কার্টের প্রতিটি আইটেম রো (ছবি, কোয়ান্টিটি চেঞ্জার, ডিলিট বাটন)।
+#### b. `components/layout/`
+
+- **`Navbar.tsx`**: sticky header, logo, categories, search, cart
+- **`Footer.tsx`**: links, copyright, extras
+- **`PageLayout.tsx`**: shared Navbar + main + Footer frame
+
+#### c. `components/common/`
+
+- Support chat / scroll-to-top and shared loaders
+
+#### d. `components/modules/` (feature modules)
+
+- **`home/`**: hero, featured sections
+- **`product/`**: card, grid, listing, filters wiring
+- **`cart/`**: drawer + line items
+
+#### e. `components/dashboard/` & `filters/` & `sections/`
+
+- Admin shell/nav/charts
+- Config-driven product filters
+- Landing-page section blocks (banner, product rows, shop-by-category)
 
 ---
 
 ### 3. `src/context/` & `src/hooks/`
-- **`cart-context.tsx`**: কার্ট স্টেট এবং ব্রাউজারের `localStorage` এর সাথে অটো সিঙ্ক।
-- **`use-products.ts`**: TanStack Query দিয়ে অটো ক্যাশিং, ব্যাকগ্রাউন্ড রিফেচ এবং ডাটা লোডিং।
-- **`use-cart.ts`**: কার্ট সহজে ব্যবহার করার হুক (`useCart()`)।
-- **`use-debounce.ts`**: সার্চ ইনপুটে অতিরিক্ত API রিকোয়েস্ট থামিয়ে পারফরম্যান্স বাড়ানোর ডিবাইউন্স হুক।
+
+- **`cart-context.tsx`**: cart state; guest `localStorage` + logged-in API sync
+- **`use-products.ts`**: TanStack Query product list/detail/categories
+- **`use-cart.ts`**: thin `useCart()` accessor
+- **`use-orders.ts`**, **`use-returns.ts`**, **`use-account.ts`**, etc.: feature data hooks
+- **`use-debounce.ts`** / **`use-is-client.ts`**: UX / hydration helpers
 
 ---
 
 ### 4. `src/lib/` & `src/providers/`
-- **`axios.ts`**: ব্যাকএন্ড API এর জন্য প্রি-কনফিগার করা Axios ক্লায়েন্ট।
-- **`utils.ts`**: `cn()` ক্লাসনেম মার্জার, `formatPrice(amount)` কারেন্সি ফরম্যাটিং ইত্যাদি।
-- **`app-provider.tsx`**: `QueryProvider` ও `CartProvider`-কে একক প্রোভাইডারে র‍্যাপ করে `layout.tsx`-কে পরিচ্ছন্ন রাখা।
-- **`query-provider.tsx`**: TanStack React Query ক্লায়েন্ট।
+
+- **`axios.ts`**: preconfigured API client + `resolveAssetUrl` / `resolveMediaUrl`
+- **`auth/auth-store.ts`**: token/profile session for customer & admin
+- **`categories.ts`**: category taxonomy source of truth
+- **`utils.ts`**: `cn()`, `formatPrice()`, discount helpers
+- **`app-provider.tsx`**: wraps Query + Cart for a clean root layout
+- **`query-provider.tsx`**: TanStack Query client
 
 ---
 
 ### 5. `src/services/` & `src/types/`
-- **`product.service.ts`**: API কল এবং ব্যাকএন্ড অফলাইনে থাকলেও সাইট সচল রাখার মক ডাটাবেস।
-- **`ecommerce.ts`**: `Product`, `CartItem`, `Category`, `FilterState` ইত্যাদি টাইপস্ক্রিপ্ট টাইপস।
+
+- **Services**: `product`, `cart`, `order`, `auth`, `returns`, `admin`, `careers`, … — all backend HTTP
+- **`ecommerce.ts`**: `Product`, `CartItem`, `Order*`, `CheckoutSummary`, return types, etc.
 
 ---
 
-### 6. কালার স্কিম ও থিম রেফারেন্স (`globals.css`)
+### 6. Color / theme reference (`globals.css`)
+
 - **Primary**: `#082F6B`
 - **Secondary**: `#FF6B00`
-- **Hover Orange**: `#E85D00`
-- **Light Blue Background**: `#F3F7FC`
-- **Main Text**: `#1F2937`
+- **Hover orange**: `#E85D00`
+- **Light blue background**: `#F3F7FC`
+- **Main text**: `#1F2937`
 - **Border**: `#E5E7EB`
