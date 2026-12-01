@@ -69,8 +69,8 @@ function DashboardContent() {
   });
 
   const kpis = overview?.kpis;
-  const recentOrders = overview?.recentOrders ?? [];
-  const recentReturns = overview?.recentReturnRequests ?? [];
+  const recentOrders = (overview?.recentOrders ?? []).slice(0, 5);
+  const recentReturns = (overview?.recentReturnRequests ?? []).slice(0, 5);
   const chartPoints = chartRes?.data ?? [];
 
   const salesSeries = chartPoints.map((p) => ({
