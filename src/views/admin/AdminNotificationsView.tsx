@@ -1,9 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, Package } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Package,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import AdminShell from "@/views/admin/AdminShell";
 import RouteGuard from "@/components/auth/RouteGuard";
@@ -12,9 +20,26 @@ import { useNotifications, NOTIFICATION_QUERY_KEY } from "@/hooks/use-notificati
 import { ADMIN_ROUTES } from "@/lib/auth/auth-store";
 import { notificationService } from "@/services/notification.service";
 
+const PAGE_SIZE = 10;
+
 export default function AdminNotificationsView() {
   const queryClient = useQueryClient();
   const { notifications, unreadCount, isLoading } = useNotifications();
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(notifications.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paged = notifications.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+  const rangeStart =
+    notifications.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(currentPage * PAGE_SIZE, notifications.length);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const handleMarkRead = async (id: string) => {
     try {
@@ -88,7 +113,7 @@ export default function AdminNotificationsView() {
                 </p>
               </div>
             ) : (
-              notifications.map((n) => (
+              paged.map((n) => (
                 <button
                   key={n.id}
                   type="button"
@@ -129,6 +154,73 @@ export default function AdminNotificationsView() {
               ))
             )}
           </div>
+
+          {!isLoading && notifications.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] px-4 py-3 sm:px-5">
+              <p className="text-xs text-zinc-500">
+                Showing {rangeStart}–{rangeEnd} of {notifications.length}
+              </p>
+              {notifications.length > PAGE_SIZE && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPage(1)}
+                    disabled={currentPage <= 1}
+                    aria-label="First page"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#082F6B] transition enabled:hover:bg-[#F3F7FC] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronsLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1}
+                    aria-label="Previous page"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#082F6B] transition enabled:hover:bg-[#F3F7FC] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  {Array.from({ length: totalPages }).map((_, i) => {
+                    const pageNumber = i + 1;
+                    const active = pageNumber === currentPage;
+                    return (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        onClick={() => setPage(pageNumber)}
+                        aria-current={active ? "page" : undefined}
+                        className={`inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2.5 text-sm font-semibold transition cursor-pointer ${
+                          active
+                            ? "bg-[#082F6B] text-white"
+                            : "border border-[#E5E7EB] bg-white text-[#1F2937] hover:bg-[#F3F7FC]"
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage >= totalPages}
+                    aria-label="Next page"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#082F6B] transition enabled:hover:bg-[#F3F7FC] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage(totalPages)}
+                    disabled={currentPage >= totalPages}
+                    aria-label="Last page"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#082F6B] transition enabled:hover:bg-[#F3F7FC] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronsRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </AdminShell>
     </RouteGuard>
