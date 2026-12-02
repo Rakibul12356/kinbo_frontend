@@ -127,7 +127,7 @@ function EditProductForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto max-w-2xl rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
+      className="w-full rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="mb-5 flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#082F6B] text-white">
@@ -140,12 +140,19 @@ function EditProductForm({
       </div>
 
       <div className="space-y-4">
-        <Input
-          label="Product name"
-          value={form.name}
-          onChange={(event) => setField("name", event.target.value)}
-          error={errors.name}
-        />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Input
+            label="Product name"
+            value={form.name}
+            onChange={(event) => setField("name", event.target.value)}
+            error={errors.name}
+          />
+          <Input
+            label="Brand"
+            value={form.brand}
+            onChange={(event) => setField("brand", event.target.value)}
+          />
+        </div>
         <div className="space-y-1.5">
           <label htmlFor="edit-product-description" className="block text-xs font-semibold text-[#1F2937]">
             Description
@@ -164,7 +171,7 @@ function EditProductForm({
           {errors.description && <p className="text-xs text-rose-500">{errors.description}</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Input
             label="Base Price (৳)"
             type="number"
@@ -184,9 +191,18 @@ function EditProductForm({
             onChange={(event) => setField("discountPercent", event.target.value)}
             error={errors.discountPercent}
           />
+          <Input
+            label="Stock"
+            type="number"
+            min="0"
+            step="1"
+            value={form.stock}
+            onChange={(event) => setField("stock", event.target.value)}
+            error={errors.stock}
+          />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="edit-product-category" className="block text-xs font-semibold text-[#1F2937]">
               Category
@@ -226,23 +242,6 @@ function EditProductForm({
               ))}
             </select>
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label="Stock"
-            type="number"
-            min="0"
-            step="1"
-            value={form.stock}
-            onChange={(event) => setField("stock", event.target.value)}
-            error={errors.stock}
-          />
-          <Input
-            label="Brand"
-            value={form.brand}
-            onChange={(event) => setField("brand", event.target.value)}
-          />
         </div>
 
         <MultiImageUpload

@@ -123,7 +123,7 @@ function AddProductContent() {
     >
       <form
         onSubmit={handleSubmit}
-        className="mx-auto max-w-2xl rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
+        className="w-full rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="mb-5 flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#082F6B] text-white">
@@ -136,13 +136,21 @@ function AddProductContent() {
         </div>
 
         <div className="space-y-4">
-          <Input
-            label="Product name"
-            value={form.name}
-            onChange={(event) => setField("name", event.target.value)}
-            placeholder="Classic Denim Jacket"
-            error={errors.name}
-          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Input
+              label="Product name"
+              value={form.name}
+              onChange={(event) => setField("name", event.target.value)}
+              placeholder="Classic Denim Jacket"
+              error={errors.name}
+            />
+            <Input
+              label="Brand (optional)"
+              value={form.brand}
+              onChange={(event) => setField("brand", event.target.value)}
+              placeholder="Kinbo Signature"
+            />
+          </div>
           <div className="space-y-1.5">
             <label htmlFor="product-description" className="block text-xs font-semibold text-[#1F2937]">
               Description
@@ -162,7 +170,7 @@ function AddProductContent() {
             {errors.description && <p className="text-xs text-rose-500">{errors.description}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <Input
               label="Base Price (৳)"
               type="number"
@@ -183,9 +191,18 @@ function AddProductContent() {
               onChange={(event) => setField("discountPercent", event.target.value)}
               error={errors.discountPercent}
             />
+            <Input
+              label="Stock"
+              type="number"
+              min="0"
+              step="1"
+              value={form.stock}
+              onChange={(event) => setField("stock", event.target.value)}
+              error={errors.stock}
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="product-category" className="block text-xs font-semibold text-[#1F2937]">
                 Category
@@ -225,24 +242,6 @@ function AddProductContent() {
                 ))}
               </select>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Stock"
-              type="number"
-              min="0"
-              step="1"
-              value={form.stock}
-              onChange={(event) => setField("stock", event.target.value)}
-              error={errors.stock}
-            />
-            <Input
-              label="Brand (optional)"
-              value={form.brand}
-              onChange={(event) => setField("brand", event.target.value)}
-              placeholder="Kinbo Signature"
-            />
           </div>
 
           <MultiImageUpload
